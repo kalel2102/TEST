@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conectando...</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    color: #00ff41;
+    font-family: 'Courier New', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #boot-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .skull {
+    font-size: 80px;
+    margin-bottom: 1rem;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .big-title {
+    font-size: clamp(1.5rem, 6vw, 3rem);
+    color: #ff0000;
+    text-align: center;
+    text-shadow: 0 0 20px #ff0000;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+  }
+
+  .sub-title {
+    font-size: clamp(0.7rem, 3vw, 1rem);
+    color: #ff6600;
+    text-align: center;
+    margin-bottom: 2rem;
+    letter-spacing: 2px;
+  }
+
+  #terminal {
+    width: 100%;
+    max-width: 600px;
+    background: #0a0a0a;
+    border: 1px solid #00ff41;
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    font-size: clamp(0.65rem, 2.5vw, 0.85rem);
+    line-height: 1.8;
+    min-height: 200px;
+  }
+
+  .line { display: block; }
+  .line.red { color: #ff4444; }
+  .line.yellow { color: #ffdd44; }
+  .line.cyan { color: #44ddff; }
+  .line.white { color: #ffffff; }
+  .line.orange { color: #ff9900; }
+
+  #data-panel {
+    display: none;
+    width: 100%;
+    max-width: 600px;
+    margin-top: 1.5rem;
+    background: #0d0d0d;
+    border: 1px solid #ff0000;
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+  }
+
+  .data-title {
+    color: #ff0000;
+    font-size: 0.8rem;
+    letter-spacing: 3px;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #ff000044;
+    padding-bottom: 0.5rem;
+    font-weight: bold;
+  }
+
+  .data-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 5px 0;
+    border-bottom: 1px solid #1a1a1a;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .data-label {
+    color: #888;
+    font-size: 0.75rem;
+    min-width: 120px;
+    flex-shrink: 0;
+  }
+
+  .data-value {
+    color: #00ff41;
+    font-size: 0.75rem;
+    text-align: right;
+    word-break: break-all;
+  }
+
+  .data-value.red { color: #ff4444; }
+  .data-value.yellow { color: #ffdd44; }
+  .data-value.cyan { color: #44ddff; }
+
+  #reveal-msg {
+    display: none;
+    width: 100%;
+    max-width: 600px;
+    margin-top: 1.5rem;
+    background: #0a1a0a;
+    border: 2px solid #00ff41;
+    border-radius: 8px;
+    padding: 1.2rem;
+    text-align: center;
+    animation: fadeIn 1s ease;
+  }
+
+  .reveal-big {
+    font-size: clamp(1rem, 4vw, 1.6rem);
+    color: #00ff41;
+    margin-bottom: 0.5rem;
+  }
+
+  .reveal-small {
+    font-size: clamp(0.65rem, 2.5vw, 0.85rem);
+    color: #888;
+    line-height: 1.6;
+  }
+
+  .reveal-small a {
+    color: #44ddff;
+    text-decoration: none;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 1em;
+    background: #00ff41;
+    vertical-align: middle;
+    animation: blink 0.8s infinite;
+    margin-left: 2px;
+  }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  #progress-bar {
+    width: 100%;
+    max-width: 600px;
+    height: 4px;
+    background: #111;
+    border-radius: 2px;
+    margin: 1rem 0;
+    overflow: hidden;
+  }
+
+  #progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff0000, #ff6600, #00ff41);
+    transition: width 0.3s ease;
+  }
+
+  .warn-banner {
+    width: 100%;
+    max-width: 600px;
+    background: #1a0000;
+    border: 1px solid #ff000066;
+    border-radius: 6px;
+    padding: 0.6rem 1rem;
+    margin-top: 0.8rem;
+    font-size: 0.7rem;
+    color: #ff6666;
+    text-align: center;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="boot-screen">
+  <div class="skull">☠️</div>
+  <div class="big-title">ACCESO INICIADO</div>
+  <div class="sub-title">INTERCEPTANDO DISPOSITIVO...</div>
+
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+
+  <div id="terminal">
+    <span class="line cyan">> Iniciando protocolo de análisis...</span>
+    <span id="log"></span>
+    <span class="cursor" id="cursor"></span>
+  </div>
+
+  <div class="warn-banner" id="warn1">⚠ SEÑAL DE UBICACIÓN DETECTADA</div>
+  <div class="warn-banner" id="warn2">⚠ CÁMARA Y MICRÓFONO IDENTIFICADOS</div>
+
+  <div id="data-panel">
+    <div class="data-title">// DATOS EXTRAÍDOS DEL DISPOSITIVO</div>
+    <div id="data-rows"></div>
+  </div>
+
+  <div id="reveal-msg">
+    <div class="reveal-big">🟢 Era solo una demo</div>
+    <div class="reveal-small">
+      Todo lo que viste arriba es <strong style="color:#00ff41">100% real</strong>: tu sistema operativo, navegador, idioma, zona horaria, resolución, batería... lo obtuve solo con que abrieras este link.<br><br>
+      Imagina lo que podría hacer alguien con malas intenciones.<br><br>
+      <em style="color:#555">— Creado como Proof of Concept educativo</em>
+    </div>
+  </div>
+</div>
+
+<script>
+const log = document.getElementById('log');
+const fill = document.getElementById('progress-fill');
+const panel = document.getElementById('data-panel');
+const rows = document.getElementById('data-rows');
+const reveal = document.getElementById('reveal-msg');
+
+let progress = 0;
+
+function addLine(text, cls, delay) {
+  return new Promise(r => {
+    setTimeout(() => {
+      const s = document.createElement('span');
+      s.className = 'line ' + (cls || '');
+      s.textContent = text;
+      log.appendChild(s);
+      window.scrollTo(0, document.body.scrollHeight);
+      r();
+    }, delay);
+  });
+}
+
+function setProgress(pct, delay) {
+  return new Promise(r => {
+    setTimeout(() => {
+      fill.style.width = pct + '%';
+      r();
+    }, delay);
+  });
+}
+
+function addDataRow(label, value, cls) {
+  const d = document.createElement('div');
+  d.className = 'data-row';
+  d.innerHTML = `<span class="data-label">${label}</span><span class="data-value ${cls||''}">${value}</span>`;
+  rows.appendChild(d);
+}
+
+function detectOS() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua)) return 'iOS ' + (ua.match(/OS (\d+_\d+)/) || ['','?'])[1].replace('_', '.');
+  if (/Android/.test(ua)) return 'Android ' + (ua.match(/Android ([\d.]+)/) || ['','?'])[1];
+  if (/Windows NT 10/.test(ua)) return 'Windows 10/11';
+  if (/Windows NT 6.3/.test(ua)) return 'Windows 8.1';
+  if (/Mac OS X/.test(ua)) return 'macOS ' + (ua.match(/Mac OS X ([\d_]+)/) || ['','?'])[1].replace(/_/g, '.');
+  if (/Linux/.test(ua)) return 'Linux';
+  return 'Desconocido';
+}
+
+function detectBrowser() {
+  const ua = navigator.userAgent;
+  if (/Edg\//.test(ua)) return 'Microsoft Edge';
+  if (/OPR\//.test(ua) || /Opera/.test(ua)) return 'Opera';
+  if (/Chrome\//.test(ua) && !/Chromium/.test(ua)) return 'Google Chrome';
+  if (/Firefox\//.test(ua)) return 'Mozilla Firefox';
+  if (/Safari\//.test(ua) && !/Chrome/.test(ua)) return 'Safari';
+  return 'Navegador desconocido';
+}
+
+function isMobile() {
+  return /Mobi|Android|iPhone|iPad/.test(navigator.userAgent);
+}
+
+async function getBattery() {
+  try {
+    if (navigator.getBattery) {
+      const b = await navigator.getBattery();
+      return Math.round(b.level * 100) + '% — ' + (b.charging ? '🔌 cargando' : '🔋 en batería');
+    }
+  } catch(e) {}
+  return 'No accesible';
+}
+
+async function getIP() {
+  try {
+    const r = await fetch('https://api.ipify.org?format=json');
+    const d = await r.json();
+    return d.ip;
+  } catch(e) {
+    return 'No disponible';
+  }
+}
+
+async function vibrate() {
+  if (navigator.vibrate) {
+    navigator.vibrate([300, 100, 300, 100, 600]);
+  }
+}
+
+async function run() {
+  await addLine('> Conectando con el dispositivo objetivo...', '', 400);
+  await setProgress(10, 600);
+
+  await addLine('> Analizando User-Agent...', 'yellow', 1000);
+  await setProgress(20, 1200);
+
+  await addLine('> Sistema operativo identificado: ' + detectOS(), 'red', 1600);
+  await setProgress(30, 1800);
+
+  await addLine('> Navegador detectado: ' + detectBrowser(), 'yellow', 2200);
+  await setProgress(40, 2400);
+
+  if (isMobile()) {
+    vibrate();
+    await addLine('> ⚡ Dispositivo móvil — vibración activada', 'red', 2800);
+  } else {
+    await addLine('> Dispositivo: escritorio/laptop', '', 2800);
+  }
+
+  await setProgress(50, 3000);
+
+  document.getElementById('warn1').style.display = 'block';
+  await addLine('> Solicitando permisos al sistema...', 'cyan', 3200);
+  await setProgress(60, 3400);
+
+  try {
+    Notification.requestPermission();
+    await addLine('> 🔔 Solicitud de notificaciones enviada al sistema', 'red', 3600);
+  } catch(e) {
+    await addLine('> Notificaciones: bloqueadas por el usuario', '', 3600);
+  }
+
+  await setProgress(70, 4000);
+  document.getElementById('warn2').style.display = 'block';
+  await addLine('> Zona horaria: ' + Intl.DateTimeFormat().resolvedOptions().timeZone, 'yellow', 4200);
+  await addLine('> Idioma del sistema: ' + navigator.language, 'yellow', 4600);
+  await addLine('> Resolución: ' + screen.width + 'x' + screen.height + ' px', 'cyan', 5000);
+  await addLine('> Núcleos de CPU: ' + (navigator.hardwareConcurrency || '?'), 'cyan', 5400);
+
+  const bat = await getBattery();
+  await addLine('> Batería: ' + bat, 'red', 5800);
+  await setProgress(85, 6000);
+
+  const ip = await getIP();
+  await addLine('> IP pública obtenida: ' + ip, 'red', 6400);
+  await setProgress(95, 6600);
+
+  await addLine('> ✅ Extracción completa. Compilando reporte...', 'white', 7200);
+  await setProgress(100, 7400);
+
+  document.getElementById('cursor').style.display = 'none';
+
+  setTimeout(() => {
+    panel.style.display = 'block';
+    panel.style.animation = 'fadeIn 0.5s ease';
+
+    addDataRow('Sistema operativo', detectOS(), 'red');
+    addDataRow('Navegador', detectBrowser(), 'yellow');
+    addDataRow('Tipo de dispositivo', isMobile() ? '📱 Móvil' : '💻 Escritorio', '');
+    addDataRow('Batería', bat, 'red');
+    addDataRow('IP pública', ip, 'red');
+    addDataRow('Zona horaria', Intl.DateTimeFormat().resolvedOptions().timeZone, 'cyan');
+    addDataRow('Idioma', navigator.language, 'cyan');
+    addDataRow('Resolución', screen.width + ' × ' + screen.height, 'cyan');
+    addDataRow('Núcleos CPU', (navigator.hardwareConcurrency || '?') + ' cores', 'yellow');
+    addDataRow('Plataforma', navigator.platform || 'N/A', 'yellow');
+    addDataRow('Cookies habilitadas', navigator.cookieEnabled ? 'Sí' : 'No', '');
+    addDataRow('Online ahora', navigator.onLine ? '✅ Sí' : '❌ No', '');
+
+    window.scrollTo(0, document.body.scrollHeight);
+
+    setTimeout(() => {
+      reveal.style.display = 'block';
+      window.scrollTo(0, document.body.scrollHeight);
+    }, 2500);
+
+  }, 7800);
+}
+
+run();
+</script>
+</body>
+</html>
